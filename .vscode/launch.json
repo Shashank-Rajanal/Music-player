@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Run Music Playlist Manager dashboard",
+      "request": "launch",
+      "mainClass": "Main",
+      "vmArgs": "--add-modules=jdk.httpserver"
+    }
+  ]
+}

@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Music Playlist Manager</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, "Segoe UI", sans-serif;
+      background: #0b0c0f;
+      color: #f5f5f6;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .layout { display: grid; grid-template-columns: 244px minmax(0, 1fr); min-height: 100vh; }
+    aside { position: sticky; top: 0; height: 100vh; padding: 26px 17px; border-right: 1px solid #24252b; background: #101115; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 700; }
+    .brand-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: #bd48e8; color: #fff; font-size: 20px; }
+    .nav-label { margin: 36px 0 12px; color: #85868e; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+    .nav-item { display: block; margin-bottom: 6px; padding: 11px 12px; border-radius: 9px; color: #d3d3d7; font-size: 14px; text-decoration: none; transition: background .16s ease, color .16s ease; }
+    .nav-item:hover { background: #202127; color: #fff; }
+    .nav-item.active { background: #24252c; color: #e0a1f3; }
+    main { width: min(1600px, 100%); margin: 0 auto; padding: 24px clamp(20px, 3.5vw, 52px) 144px; }
+    .topline { display: flex; align-items: center; justify-content: flex-end; gap: 16px; min-height: 36px; margin-bottom: 17px; }
+    .status { display: flex; align-items: center; gap: 8px; color: #b7b7bd; font-size: 13px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #85868e; }
+    .dot.live { background: #ce65f3; box-shadow: 0 0 12px #ce65f388; }
+    .hero { overflow: hidden; margin-bottom: 27px; padding: clamp(24px, 4vw, 42px); border: 1px solid #38303e; border-radius: 18px; background: radial-gradient(ellipse at 82% 12%, #71417e 0, transparent 38%), linear-gradient(115deg, #302238, #19151e 75%); }
+    .hero-kicker { color: #d8a6e5; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
+    h1 { margin: 10px 0 8px; font-size: clamp(34px, 5vw, 54px); letter-spacing: -.045em; line-height: 1.05; }
+    .hero-copy { max-width: 560px; margin: 0; color: #c8c0ce; font-size: 14px; line-height: 1.6; }
+    .hero-meta { margin-top: 21px; color: #eee7f1; font-size: 13px; }
+    .hero-meta strong { color: #fff; }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+    h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+    .muted { color: #9c9da5; font-size: 13px; }
+    .quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 28px; }
+    .quick-card { display: grid; grid-template-columns: 56px minmax(0, 1fr) 40px; align-items: center; gap: 13px; min-width: 0; min-height: 72px; padding: 8px; border: 1px solid transparent; border-radius: 9px; background: #1b1c21; color: #f6f5f7; text-align: left; transition: background .16s ease, border-color .16s ease; }
+    .quick-card:hover { border-color: #44354b; background: #27212d; }
+    .quick-art { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 7px; background: linear-gradient(145deg, #8b4ba4, #32233e 70%); color: #fff; font-size: 24px; }
+    .quick-title { display: block; overflow: hidden; font-size: 14px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .quick-caption { display: block; margin-top: 5px; color: #aaa5ae; font-size: 12px; }
+    .quick-play { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #d276e7; color: #1c1022; font-size: 15px; opacity: 0; transform: translateY(3px); transition: opacity .16s ease, transform .16s ease; }
+    .quick-card:hover .quick-play, .quick-card:focus-visible .quick-play { opacity: 1; transform: translateY(0); }
+    .panel { min-width: 0; margin-bottom: 20px; padding: 20px; border: 1px solid #292a30; border-radius: 13px; background: #141519; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+    .panel-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .count-badge { color: #aaa5ae; font-size: 12px; }
+    details.panel { padding: 0; }
+    details.panel summary { padding: 17px 20px; color: #eee; font-size: 14px; font-weight: 650; cursor: pointer; list-style: none; }
+    details.panel summary::-webkit-details-marker { display: none; }
+    details.panel summary::after { float: right; color: #c991d7; content: "+"; font-size: 18px; line-height: 1; }
+    details.panel[open] summary::after { content: "−"; }
+    .manual-form { padding: 0 20px 20px; }
+    .form { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 10px; }
+    input { min-width: 0; padding: 11px 12px; border: 1px solid #3b3442; border-radius: 9px; outline: none; background: #100d14; color: #fff; }
+    input:focus { border-color: #c65aeb; }
+    .primary, .secondary, .danger { border: 0; border-radius: 9px; padding: 10px 14px; font-weight: 650; }
+    .primary { background: #b936df; color: #fff; }
+    .primary:hover { background: #cc55eb; }
+    .secondary { border: 1px solid #403748; background: #27212d; color: #eee; }
+    .danger { border: 1px solid #56373b; background: #2b1d20; color: #ff9a9a; }
+    .search { width: min(260px, 45%); }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(270px, .9fr); align-items: start; gap: 18px; }
+    .upload-button { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; white-space: nowrap; }
+    .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+    .upload-drop { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 14px; padding: 14px; border: 1px dashed #574360; border-radius: 11px; background: #211a28; transition: border-color .16s ease, background .16s ease; }
+    .upload-drop.dragover { border-color: #dc7cff; background: #30213a; }
+    .upload-hint { color: #c0b7c8; font-size: 13px; line-height: 1.45; }
+    .track-list { display: grid; gap: 3px; }
+    .track { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px; border-radius: 7px; }
+    .track:hover { background: #222328; }
+    .track-art { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 6px; background: linear-gradient(145deg, #78428d, #33243d); color: #fff; }
+    .track-title { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .track-path { overflow: hidden; margin-top: 5px; color: #999aa2; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .actions { display: flex; align-items: center; gap: 7px; }
+    .icon-button { min-width: 38px; min-height: 36px; padding: 7px 10px; }
+    .empty { padding: 26px 10px; color: #9c9da5; text-align: center; font-size: 14px; }
+    .now-playing { position: fixed; right: 0; bottom: 0; left: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 1.5fr) minmax(0, 1fr); align-items: center; gap: 22px; min-height: 94px; padding: 12px 22px; border-top: 1px solid #303137; background: #17181c; }
+    .player-track { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .player-art { display: grid; flex: 0 0 auto; place-items: center; width: 48px; height: 48px; border-radius: 6px; background: linear-gradient(145deg, #78428d, #33243d); color: white; font-size: 20px; }
+    .player-info { min-width: 0; }
+    .player-info #nowTitle { display: block; overflow: hidden; max-width: 300px; text-overflow: ellipsis; white-space: nowrap; }
+    .player-controls { display: grid; width: min(620px, 100%); justify-self: center; gap: 7px; }
+    .control-buttons { display: flex; align-items: center; justify-content: center; gap: 18px; }
+    .control-button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; background: transparent; color: #b6b6bd; font-size: 17px; }
+    .control-button:hover, .control-button.active { color: #df8cff; }
+    .control-button.play-pause { width: 34px; height: 34px; border-radius: 50%; background: #f5f5f5; color: #111; font-size: 15px; }
+    .control-button.play-pause:hover { transform: scale(1.05); }
+    .progress-row { display: grid; grid-template-columns: 35px minmax(0, 1fr) 35px; align-items: center; gap: 9px; color: #a4a4ab; font-size: 11px; }
+    .progress-row span:last-child { text-align: right; }
+    #seekBar { width: 100%; height: 4px; padding: 0; border: 0; border-radius: 99px; outline: none; background: #4a4a50; accent-color: #df8cff; cursor: pointer; }
+    #seekBar:disabled { cursor: default; opacity: .55; }
+    #seekBar:focus-visible { outline: 2px solid #df8cff; outline-offset: 6px; }
+    .player-extra { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; }
+    .player-state { color: #aaa5ae; font-size: 12px; white-space: nowrap; }
+    .now-label { margin-bottom: 4px; color: #9c9da5; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; }
+    #nowTitle { font-size: 14px; font-weight: 600; }
+    #toast { position: fixed; top: 20px; right: 20px; z-index: 2; max-width: 340px; padding: 12px 16px; border: 1px solid #393a40; border-radius: 10px; background: #24252a; box-shadow: 0 8px 30px #0005; }
+    #toast[hidden] { display: none; }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { display: none; }
+      main { padding-top: 20px; }
+      .form { grid-template-columns: 1fr 1.2fr; }
+      .form .primary { grid-column: 1 / -1; }
+      .panel { padding: 17px 13px; }
+      details.panel { padding: 0; }
+      details.panel summary { padding: 15px; }
+      .manual-form { padding: 0 15px 15px; }
+      .track { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 9px; padding: 8px 4px; }
+      .track-art { width: 36px; height: 36px; }
+    }
+    @media (max-width: 760px) {
+      .content-grid { grid-template-columns: 1fr; }
+      .quick-grid { grid-template-columns: 1fr; }
+      .now-playing { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "track extra" "controls controls"; gap: 8px 12px; padding: 10px 14px; }
+      .player-track { grid-area: track; }
+      .player-controls { grid-area: controls; width: min(540px, 100%); }
+      .player-extra { grid-area: extra; }
+      .player-state { display: none; }
+    }
+    @media (max-width: 620px) {
+      .form { grid-template-columns: 1fr; }
+      .form .primary { grid-column: auto; }
+      .panel-heading { align-items: flex-start; flex-wrap: wrap; }
+      .search { width: 100%; }
+      .hero { padding: 25px 20px; }
+      .hero-meta { line-height: 1.6; }
+      .now-playing { gap: 7px 10px; padding: 8px 12px; }
+      .player-art { width: 42px; height: 42px; }
+      .control-buttons { gap: 13px; }
+      .player-extra .secondary { padding: 8px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <div class="brand"><span class="brand-icon">♫</span><span>Playlist Manager</span></div>
+      <div class="nav-label">Workspace</div>
+      <a class="nav-item active" href="#overview" aria-current="page">♫ &nbsp; Dashboard</a>
+      <a class="nav-item" href="#playlistPanel">▤ &nbsp; My playlist</a>
+      <a class="nav-item" href="#libraryPanel">▣ &nbsp; Song library</a>
+    </aside>
+    <main id="overview">
+      <div class="topline">
+        <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">Ready</span></div>
+      </div>
+      <section class="hero">
+        <div class="hero-kicker">YOUR MUSIC, YOUR SPACE</div>
+        <h1>Your music</h1>
+        <p class="hero-copy">A home for the songs you love. Play tracks from your playlist or add new music from your computer.</p>
+        <div class="hero-meta"><strong id="playlistCount">0</strong> playlist tracks <span aria-hidden="true">·</span> <strong id="libraryCount">0</strong> files in your library</div>
+      </section>
+      <section aria-labelledby="quickHeading">
+        <div class="section-heading">
+          <h2 id="quickHeading">Quick picks</h2>
+          <span class="muted">A shortcut to your music</span>
+        </div>
+        <div id="quickPicks" class="quick-grid"></div>
+      </section>
+      <details class="panel" id="addSongPanel">
+        <summary>Add a track by file path</summary>
+        <form class="form manual-form" id="addForm">
+          <input id="titleInput" name="title" placeholder="Song title" required>
+          <input id="pathInput" name="filePath" placeholder="songs\song1.mp3" required>
+          <button class="primary" type="submit">Add to playlist</button>
+        </form>
+      </details>
+      <div class="content-grid">
+        <section class="panel" id="playlistPanel">
+          <div class="panel-heading">
+            <div class="panel-title"><h2>Your playlist</h2><span class="count-badge">Tracks</span></div>
+            <input id="searchInput" class="search" type="search" placeholder="Search playlist" aria-label="Search playlist">
+          </div>
+          <div id="playlist" class="track-list"></div>
+        </section>
+        <section class="panel" id="libraryPanel">
+          <div class="panel-heading">
+            <div class="panel-title"><h2>Your library</h2></div>
+          </div>
+          <div class="upload-drop" id="uploadDropzone">
+            <span class="upload-hint">Drop MP3 files here, or choose them from File Explorer.</span>
+            <label class="primary upload-button" for="songFileInput">＋ Choose files</label>
+            <input id="songFileInput" class="file-input" type="file" accept=".mp3,.mpeg,audio/mpeg" aria-label="Choose MP3 files from your device" multiple>
+          </div>
+          <div id="library" class="track-list"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <footer class="now-playing">
+    <div class="player-track">
+      <div class="player-art" aria-hidden="true">♫</div>
+      <div class="player-info"><div class="now-label">Now playing</div><div id="nowTitle">Nothing playing</div></div>
+    </div>
+    <div class="player-controls">
+      <div class="control-buttons">
+        <button id="shuffleButton" class="control-button" type="button" aria-label="Toggle shuffle" aria-pressed="false" title="Shuffle">⤨</button>
+        <button id="previousButton" class="control-button" type="button" aria-label="Previous track" title="Previous">⏮</button>
+        <button id="playPauseButton" class="control-button play-pause" type="button" aria-label="Play" title="Play">▶</button>
+        <button id="nextButton" class="control-button" type="button" aria-label="Next track" title="Next">⏭</button>
+        <button id="repeatButton" class="control-button" type="button" aria-label="Toggle repeat" aria-pressed="false" title="Repeat">⟳</button>
+      </div>
+      <div class="progress-row">
+        <span id="currentTime">0:00</span>
+        <input id="seekBar" type="range" min="0" max="0" value="0" aria-label="Seek through the current song" disabled>
+        <span id="duration">0:00</span>
+      </div>
+    </div>
+    <div class="player-extra">
+      <span class="player-state" id="playerState">Playback stopped</span>
+      <button id="stopButton" class="secondary" type="button">Stop</button>
+    </div>
+  </footer>
+  <div id="toast" role="status" hidden></div>
+  <script>
+    const playlistElement = document.querySelector("#playlist");
+    const libraryElement = document.querySelector("#library");
+    const quickPicksElement = document.querySelector("#quickPicks");
+    const toastElement = document.querySelector("#toast");
+    let songs = [];
+    let library = [];
+    let toastTimer;
+    let seeking = false;
+
+    async function request(url, options = {}) {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          "X-Requested-With": "XMLHttpRequest",
+          ...(options.headers || {})
+        }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function showToast(message) {
+      toastElement.textContent = message;
+      toastElement.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastElement.hidden = true; }, 3000);
+    }
+
+    function formatTime(milliseconds) {
+      const totalSeconds = Math.floor(milliseconds / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = String(totalSeconds % 60).padStart(2, "0");
+      return `${minutes}:${seconds}`;
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function makeTrack(song, actions) {
+      const row = document.createElement("div");
+      row.className = "track";
+      row.innerHTML = `
+        <div class="track-art">♫</div>
+        <div><div class="track-title">${escapeHtml(song.title)}</div>
+          <div class="track-path" title="${escapeHtml(song.filePath)}">${escapeHtml(song.filePath)}</div></div>
+        <div class="actions">${actions}</div>`;
+      return row;
+    }
+
+    function renderPlaylist() {
+      const filter = document.querySelector("#searchInput").value.trim().toLowerCase();
+      const visibleSongs = songs.filter(song =>
+        song.title.toLowerCase().includes(filter) ||
+        song.filePath.toLowerCase().includes(filter)
+      );
+      document.querySelector("#playlistCount").textContent = songs.length;
+      playlistElement.replaceChildren();
+      renderQuickPicks();
+
+      if (!visibleSongs.length) {
+        playlistElement.innerHTML = `<div class="empty">${songs.length ? "No matching songs." : "Your playlist is empty. Add a song above or from the library."}</div>`;
+        return;
+      }
+
+      visibleSongs.forEach(song => {
+        const row = makeTrack(song, `
+          <button class="secondary icon-button play-button" type="button" aria-label="Play ${escapeHtml(song.title)}">▶</button>
+          <button class="danger icon-button delete-button" type="button" aria-label="Remove ${escapeHtml(song.title)}">×</button>`);
+        row.querySelector(".play-button").addEventListener("click", () => playSong(song.title));
+        row.querySelector(".delete-button").addEventListener("click", () => deleteSong(song.title));
+        playlistElement.append(row);
+      });
+    }
+
+    function renderQuickPicks() {
+      quickPicksElement.replaceChildren();
+      const picks = songs.length ? songs : library;
+      if (!picks.length) {
+        quickPicksElement.innerHTML = `<div class="empty">Add music from your library to see quick picks here.</div>`;
+        return;
+      }
+
+      picks.slice(0, 4).forEach(song => {
+        const inPlaylist = songs.some(item => item.filePath === song.filePath);
+        const card = document.createElement("button");
+        card.className = "quick-card";
+        card.type = "button";
+        card.setAttribute("aria-label", `${inPlaylist ? "Play" : "Add"} ${song.title}`);
+        card.innerHTML = `
+          <span class="quick-art" aria-hidden="true">♫</span>
+          <span><span class="quick-title">${escapeHtml(song.title)}</span>
+            <span class="quick-caption">${inPlaylist ? "In your playlist" : "From your library"}</span></span>
+          <span class="quick-play" aria-hidden="true">${inPlaylist ? "▶" : "＋"}</span>`;
+        card.addEventListener("click", () => {
+          if (inPlaylist) {
+            playSong(song.title);
+          } else {
+            addSong(song);
+          }
+        });
+        quickPicksElement.append(card);
+      });
+    }
+
+    function renderLibrary() {
+      document.querySelector("#libraryCount").textContent = library.length;
+      libraryElement.replaceChildren();
+      if (!library.length) {
+        libraryElement.innerHTML = `<div class="empty">No files found in the songs folder.</div>`;
+        return;
+      }
+
+      library.forEach(song => {
+        const row = makeTrack(song, `<button class="secondary add-library-button" type="button">Add</button>`);
+        row.querySelector(".add-library-button").addEventListener("click", () => addSong(song));
+        libraryElement.append(row);
+      });
+    }
+
+    async function refresh() {
+      [songs, library] = await Promise.all([
+        request("/api/songs"),
+        request("/api/library")
+      ]);
+      renderPlaylist();
+      renderLibrary();
+      await refreshStatus();
+    }
+
+    async function refreshStatus() {
+      const status = await request("/api/status");
+      const currentName = status.filePath
+        ? status.filePath.split(/[\\/]/).pop().replace(/\.[^.]+$/, "")
+        : "";
+      const seekBar = document.querySelector("#seekBar");
+      document.querySelector("#statusDot").classList.toggle("live", status.playing);
+      document.querySelector("#statusText").textContent = status.playing
+        ? "Playing"
+        : status.paused ? "Paused" : "Ready";
+      document.querySelector("#playerState").textContent = status.playing
+        ? "Playing"
+        : status.paused ? "Paused" : "Playback stopped";
+      document.querySelector("#nowTitle").textContent = status.filePath
+        ? currentName
+        : "Nothing playing";
+      document.querySelector("#playPauseButton").textContent = status.playing ? "Ⅱ" : "▶";
+      document.querySelector("#playPauseButton").setAttribute(
+        "aria-label",
+        status.playing ? "Pause" : "Play"
+      );
+      document.querySelector("#playPauseButton").title = status.playing ? "Pause" : "Play";
+      document.querySelector("#shuffleButton").classList.toggle("active", status.shuffle);
+      document.querySelector("#shuffleButton").setAttribute("aria-pressed", status.shuffle);
+      document.querySelector("#repeatButton").classList.toggle("active", status.repeat);
+      document.querySelector("#repeatButton").setAttribute("aria-pressed", status.repeat);
+      seekBar.max = status.durationMs;
+      seekBar.disabled = !status.filePath || status.durationMs === 0;
+      if (!seeking) {
+        seekBar.value = status.currentTimeMs;
+        document.querySelector("#currentTime").textContent = formatTime(status.currentTimeMs);
+      }
+      document.querySelector("#duration").textContent = formatTime(status.durationMs);
+    }
+
+    async function addSong(song) {
+      try {
+        const body = new URLSearchParams({ title: song.title, filePath: song.filePath });
+        await request("/api/songs", { method: "POST", body });
+        await refresh();
+        showToast(`Added "${song.title}" to your playlist.`);
+      } catch (error) {
+        showToast(error.message);
+      }
+    }
+
+    async function deleteSong(title) {
+      try {
+        await request(`/api/songs?title=${encodeURIComponent(title)}`, { method: "DELETE" });
+        await refresh();
+        showToast(`Removed "${title}" from your playlist.`);
+      } catch (error) {
+        showToast(error.message);
+      }
+    }
+
+    async function playSong(title) {
+      try {
+        await request("/api/play", {
+          method: "POST",
+          body: new URLSearchParams({ title })
+        });
+        await refreshStatus();
+        showToast(`Playing "${title}".`);
+      } catch (error) {
+        showToast(error.message);
+      }
+    }
+
+    document.querySelector("#addForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const formElement = event.currentTarget;
+      const form = new FormData(formElement);
+      await addSong({ title: form.get("title").trim(), filePath: form.get("filePath").trim() });
+      formElement.reset();
+    });
+
+    document.querySelector("#searchInput").addEventListener("input", renderPlaylist);
+
+    async function sendPlayerCommand(path, body) {
+      try {
+        await request(path, {
+          method: "POST",
+          body: new URLSearchParams(body || {})
+        });
+        await refreshStatus();
+      } catch (error) {
+        showToast(error.message);
+      }
+    }
+
+    document.querySelector("#playPauseButton").addEventListener(
+      "click",
+      () => sendPlayerCommand("/api/pause")
+    );
+    document.querySelector("#previousButton").addEventListener(
+      "click",
+      () => sendPlayerCommand("/api/previous")
+    );
+    document.querySelector("#nextButton").addEventListener(
+      "click",
+      () => sendPlayerCommand("/api/next")
+    );
+    document.querySelector("#shuffleButton").addEventListener(
+      "click",
+      () => sendPlayerCommand("/api/modes", { mode: "shuffle" })
+    );
+    document.querySelector("#repeatButton").addEventListener(
+      "click",
+      () => sendPlayerCommand("/api/modes", { mode: "repeat" })
+    );
+    const seekBar = document.querySelector("#seekBar");
+    seekBar.addEventListener("pointerdown", () => { seeking = true; });
+    seekBar.addEventListener("keydown", () => { seeking = true; });
+    seekBar.addEventListener("pointerup", () => { seeking = false; });
+    seekBar.addEventListener("pointercancel", () => { seeking = false; });
+    seekBar.addEventListener("blur", () => { seeking = false; });
+    seekBar.addEventListener("input", () => {
+      document.querySelector("#currentTime").textContent = formatTime(Number(seekBar.value));
+    });
+    seekBar.addEventListener("change", async () => {
+      await sendPlayerCommand("/api/seek", { positionMs: seekBar.value });
+      seeking = false;
+    });
+
+    async function uploadFiles(files) {
+      let uploaded = 0;
+      const failures = [];
+
+      for (const file of files) {
+        try {
+          if (file.size > 50 * 1024 * 1024) {
+            throw new Error("The file must be 50 MB or smaller.");
+          }
+
+          await request(`/api/library?filename=${encodeURIComponent(file.name)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/octet-stream" },
+            body: file
+          });
+          uploaded++;
+        } catch (error) {
+          failures.push(`${file.name}: ${error.message}`);
+        }
+      }
+
+      if (uploaded) {
+        try {
+          await refresh();
+        } catch (error) {
+          failures.push(`Refresh failed: ${error.message}`);
+        }
+      }
+
+      if (failures.length) {
+        showToast(`${uploaded} uploaded. ${failures.join(" • ")}`);
+      } else if (uploaded) {
+        showToast(`${uploaded} song${uploaded === 1 ? "" : "s"} uploaded to your library and playlist.`);
+      }
+    }
+
+    const songFileInput = document.querySelector("#songFileInput");
+    const uploadDropzone = document.querySelector("#uploadDropzone");
+    songFileInput.addEventListener("change", async () => {
+      const files = Array.from(songFileInput.files);
+      songFileInput.value = "";
+      await uploadFiles(files);
+    });
+    uploadDropzone.addEventListener("dragover", event => {
+      event.preventDefault();
+      uploadDropzone.classList.add("dragover");
+    });
+    uploadDropzone.addEventListener("dragleave", event => {
+      if (!uploadDropzone.contains(event.relatedTarget)) {
+        uploadDropzone.classList.remove("dragover");
+      }
+    });
+    uploadDropzone.addEventListener("drop", async event => {
+      event.preventDefault();
+      uploadDropzone.classList.remove("dragover");
+      await uploadFiles(Array.from(event.dataTransfer.files));
+    });
+
+    document.querySelectorAll(".nav-item").forEach(link => {
+      link.addEventListener("click", () => {
+        document.querySelectorAll(".nav-item").forEach(item => {
+          item.classList.remove("active");
+          item.removeAttribute("aria-current");
+        });
+        link.classList.add("active");
+        link.setAttribute("aria-current", "page");
+      });
+    });
+
+    document.querySelector("#stopButton").addEventListener("click", async () => {
+      try {
+        await request("/api/stop", { method: "POST" });
+        await refreshStatus();
+        showToast("Playback stopped.");
+      } catch (error) {
+        showToast(error.message);
+      }
+    });
+
+    refresh().catch(error => showToast(error.message));
+    setInterval(() => refreshStatus().catch(error => {
+      document.querySelector("#statusText").textContent = "Status unavailable";
+      console.error("Could not refresh playback status:", error);
+    }), 500);
+  </script>
+</body>
+</html>
